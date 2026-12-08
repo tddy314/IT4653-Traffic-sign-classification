@@ -1,0 +1,9 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+data/
+data_gtsdb/
+checkpoints/
+outputs/
+
