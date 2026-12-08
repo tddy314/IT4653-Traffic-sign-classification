@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignLab · Phân loại biển báo</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-icon">△</span> SignLab<span class="brand-tag">GTSRB</span></a>
+    <span id="connection" class="status" role="status"><i></i> Đang kết nối mô hình</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">DEEP LEARNING & APPLICATIONS</p><h1>Biển báo này là gì?</h1>
+      <p class="subtitle">Chọn một ảnh biển báo để khám phá cách CNN phân loại<br class="desktop"> 43 loại biển báo giao thông.</p></div>
+      <div class="model-card"><span class="model-icon">◈</span><div><strong>CNN tự xây dựng</strong><span>Ảnh RGB · 43 lớp · GTSRB</span></div></div>
+    </section>
+
+    <section class="workspace">
+      <article class="panel input-panel">
+        <div class="panel-heading"><h2><span class="step">01</span> Ảnh đầu vào</h2><button id="reset" class="text-button" type="button" hidden>Chọn lại</button></div>
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+        <button id="dropzone" class="dropzone" type="button" aria-label="Chọn hoặc kéo thả ảnh biển báo">
+          <span id="upload-prompt"><span class="upload-icon">↥</span><strong>Kéo ảnh vào đây</strong><span>hoặc bấm để chọn từ máy</span><small>JPG, PNG, WebP, BMP · tối đa 10 MB</small></span>
+          <img id="preview" alt="Ảnh biển báo được chọn" hidden>
+        </button>
+        <div id="file-meta" class="file-meta">Một biển báo trong mỗi ảnh</div>
+        <p class="input-note"><span>ⓘ</span> Dùng ảnh có biển báo chiếm phần lớn khung hình. Với ảnh toàn cảnh, hãy cắt vùng biển báo trước khi tải lên.</p>
+        <button id="predict" class="primary-button" type="button" disabled><span>Phân loại ảnh</span><span aria-hidden="true">↗</span></button>
+        <p id="error" class="error" role="alert" hidden></p>
+        <div id="sample-section" class="sample-section" hidden><span>Thử nhanh với ảnh mẫu</span><div id="samples" class="samples"></div></div>
+      </article>
+
+      <article class="panel result-panel" aria-live="polite" aria-busy="false">
+        <div class="panel-heading"><h2><span class="step">02</span> Kết quả phân loại</h2><span id="timing" class="timing"></span></div>
+        <div id="empty" class="empty-state"><div class="empty-icon">◎</div><h3>Chờ ảnh của bạn</h3><p>Kết quả dự đoán và các lớp gần nhất<br>sẽ xuất hiện tại đây.</p></div>
+        <div id="loading" class="empty-state" hidden><div class="spinner"></div><h3>Đang phân loại…</h3><p>Mô hình đang phân tích ảnh biển báo.</p></div>
+        <div id="results" hidden>
+          <div class="prediction-hero"><p class="eyebrow">DỰ ĐOÁN CAO NHẤT</p><div class="prediction-title"><h3 id="label"></h3><span id="class-id" class="class-tag"></span></div><p id="label-en"></p><div class="score-line"><strong id="score"></strong><span>điểm softmax</span></div></div>
+          <div class="ranking-heading"><h3>5 lớp có điểm cao nhất</h3><span>Điểm dự đoán</span></div>
+          <ol id="top5" class="rankings"></ol>
+          <p class="result-note">Mô hình luôn chọn trong 43 lớp GTSRB, kể cả khi ảnh không chứa biển báo. Điểm softmax không bảo đảm dự đoán đúng.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="pipeline" aria-label="Quy trình phân loại"><span>QUY TRÌNH</span><p>Ảnh biển báo</p><b>→</b><p>RGB · 32 × 32</p><b>→</b><p>CNN</p><b>→</b><p>Loại biển báo</p></section>
+    <footer><span>SignLab / Đồ án Deep Learning</span><span>Demo phân loại ảnh · Chưa phát hiện vị trí biển báo</span></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,1 @@
+"""Local GTSRB classification demo."""
