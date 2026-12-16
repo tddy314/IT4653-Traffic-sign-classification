@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignLab · Theo dõi video</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/video.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-icon">△</span> SignLab<span class="brand-tag">GTSDB</span></a>
+    <nav class="modes"><a href="/">Phân loại ảnh</a><a aria-current="page" href="/video">Theo dõi video</a></nav>
+    <span class="status">CenterNet · CPU</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">TRACKING BY DETECTION</p>
+        <h1>Theo dõi biển báo trong video</h1>
+        <p class="subtitle">Tải lên một đoạn đường có biển báo. Mỗi biển được gán một ID để theo dõi qua các khung hình.</p>
+      </div>
+    </section>
+    <section class="workspace video-workspace">
+      <article class="panel">
+        <div class="panel-heading">
+          <h2 id="stage">Video đầu vào</h2>
+          <button class="text-button" id="change" hidden>Chọn video khác</button>
+        </div>
+        <input id="file" type="file" accept=".mp4,.mov,.avi,.webm,.mkv,.m4v" hidden>
+        <button class="dropzone" id="choose">
+          <span id="upload-prompt"><span class="upload-icon">↥</span><strong>Chọn hoặc kéo video vào đây</strong>
+          <small>MP4, MOV, AVI, WebM, MKV, M4V · Tối đa 200 MB</small></span>
+        </button>
+        <video id="player" controls playsinline hidden></video>
+        <p class="file-meta" id="meta"></p>
+        <div id="downloads" hidden>
+          <a id="mp4" download="tracked.mp4">Tải video MP4 ↓</a>
+          <a id="json" download="tracks.json">Tải dữ liệu JSON ↓</a>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><h2>Phát hiện và theo dõi</h2></div>
+        <div id="settings">
+          <label class="check"><input type="checkbox" id="classify" checked> Đọc tên biển bằng CNN 43 lớp</label>
+          <p class="input-note">Bỏ chọn để chỉ hiển thị nhóm biển. ID được xác nhận sau hai lần phát hiện liên tiếp.</p>
+          <button id="run" class="primary-button" disabled><span>Bắt đầu theo dõi</span><span>↗</span></button>
+          <p class="result-note">Tối đa 3.600 khung hình, tương đương 2 phút ở 30 FPS. Video kết quả không kèm âm thanh.</p>
+        </div>
+        <div id="stats" hidden>
+          <div class="prediction-hero"><p class="eyebrow" id="state"></p>
+            <div class="score-line"><strong id="ids">0</strong><span>ID đã xác nhận</span></div>
+            <progress id="progress"></progress>
+            <p id="processed" role="status"></p>
+          </div>
+          <button class="text-button" id="cancel" hidden>Hủy xử lý</button>
+          <p class="input-note" id="note"></p>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </article>
+    </section>
+    <footer><span>SignLab / Đồ án Deep Learning</span><span>CenterNet · ResNet-18 · FPN</span></footer>
+  </main>
+</body>
+</html>

@@ -1,13 +1,15 @@
-"""FastAPI API and static frontend for a local classification demo."""
+"""FastAPI API and static frontend for a local classification and video tracking demo."""
 import io
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from demo.video_api import VideoJobs, router
 from demo.model import Classifier, InvalidImage, MAX_BYTES, PROJECT_ROOT, decode_image
 
 FRONTEND = Path(__file__).resolve().parent / 'static'
@@ -18,16 +20,24 @@ SAMPLES = ['Test/00000.png', 'Test/00001.png', 'Test/00002.png', 'Test/00003.png
 @asynccontextmanager
 async def lifespan(app):
     app.state.classifier = Classifier()
-    yield
+    with TemporaryDirectory(prefix="signlab-") as root:
+        app.state.videos = VideoJobs(root, app.state.classifier)
+        yield
 
 
-app = FastAPI(title='GTSRB Classification Demo', lifespan=lifespan)
+app = FastAPI(title='SignLab', lifespan=lifespan)
+app.include_router(router)
 app.mount('/static', StaticFiles(directory=FRONTEND), name='static')
 
 
 @app.get('/', include_in_schema=False)
 def index():
     return FileResponse(FRONTEND / 'index.html')
+
+
+@app.get('/video', include_in_schema=False)
+def video_page():
+    return FileResponse(FRONTEND / 'video.html')
 
 
 @app.get('/api/health')
