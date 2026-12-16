@@ -1,0 +1,12 @@
+# Cài torch/torchvision phù hợp CPU hoặc CUDA trước (xem README).
+torch>=2.4
+torchvision>=0.19
+ultralytics==8.4.40
+numpy>=1.26,<2.3
+opencv-python==4.12.0.88
+opencv-python-headless==4.12.0.88
+albumentations==2.0.8
+matplotlib>=3.8
+Pillow>=10
+PyYAML>=6
+nbformat>=5.10
