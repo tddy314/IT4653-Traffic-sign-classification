@@ -1,7 +1,6 @@
-"""Stream a local video through CenterNet, associate signs and export MP4 + JSON."""
+"""Stream a local video through YOLO11s, associate signs and export MP4 + JSON."""
 import argparse
 import json
-import os
 import tempfile
 import time
 from fractions import Fraction
@@ -11,9 +10,9 @@ from pathlib import Path
 import av
 from PIL import Image, ImageDraw, ImageFont
 
-from demo.detector import COLAB_ARCHIVE, DEFAULT_DETECTOR_CHECKPOINT, Detector
+from demo.detection import DetectorError, YoloDetector, load_detector, sign_crop
 from demo.tracking import SignTracker
-from src.config import fine_class_to_category
+from detection.src.config import fine_class_to_category
 
 FORMATS = {'.mp4': 'mov', '.mov': 'mov', '.m4v': 'mov', '.avi': 'avi',
            '.webm': 'matroska', '.mkv': 'matroska'}
@@ -21,11 +20,6 @@ FORMATS = {'.mp4': 'mov', '.mov': 'mov', '.m4v': 'mov', '.avi': 'avi',
 
 class InvalidVideo(ValueError):
     pass
-
-
-def load_detector(checkpoint=None):
-    default = COLAB_ARCHIVE if COLAB_ARCHIVE.is_file() else DEFAULT_DETECTOR_CHECKPOINT
-    return Detector(checkpoint or os.getenv('GTSDB_CHECKPOINT') or default)
 
 
 @lru_cache(maxsize=8)
@@ -38,24 +32,20 @@ def _font(size):
     return ImageFont.load_default(size=size)
 
 
-def _classify(image, track, classifier):
-    # Add context only to the crop, leaving the tracked box unchanged.
-    x1, y1, x2, y2 = track.box
-    dx, dy = 0.20 * (x2 - x1), 0.20 * (y2 - y1)
-    crop = image.crop((max(0, round(x1 - dx)), max(0, round(y1 - dy)),
-                       min(image.width, round(x2 + dx)), min(image.height, round(y2 + dy))))
-    pred = classifier.predict(crop)['prediction']
-    if fine_class_to_category(pred['class_id']) == track.class_id:
+def _classify(image, track, classifier, single_class):
+    pred = classifier.predict(sign_crop(image, track.box))['prediction']
+    # YOLO class 0 means any target sign. Only CenterNet predicts a coarse group.
+    if single_class or fine_class_to_category(pred['class_id']) == track.class_id:
         track.votes[pred['class_id'], pred['label']] += pred['score'] * track.score
 
 
-def _annotate(image, tracks, classifier):
+def _annotate(image, tracks, classifier, single_class):
     draw = ImageDraw.Draw(image)
     font = _font(max(12, round(image.height / 52)))
     records = []
     for t in tracks:
         if classifier and (not t.votes or t.hits % 5 == 0):
-            _classify(image, t, classifier)
+            _classify(image, t, classifier, single_class)
         fine_id, label = t.votes.most_common(1)[0][0] if t.votes else (None, t.label)
         records.append(dict(track_id=t.track_id, class_id=t.class_id, group=t.label,
                             fine_class_id=fine_id, label=label, confidence=t.score,
@@ -82,6 +72,8 @@ def _annotate(image, tracks, classifier):
 
 
 def _detect(image, detector, low):
+    if isinstance(detector, YoloDetector):
+        return detector.detect(image, conf_threshold=low)['detections']
     # Letterbox to the network aspect ratio, then map boxes back to source pixels.
     w, h = detector.in_w, detector.in_h
     scale = min(w / image.width, h / image.height)
@@ -151,7 +143,7 @@ def process_video(source, output_dir, detector, classifier=None, *, high=0.30, l
                     if image.size != (width, height):
                         raise InvalidVideo('Video thay đổi độ phân giải giữa chừng.')
                     tracks = tracker.update(_detect(image, detector, low))
-                    records = _annotate(image, tracks, classifier)
+                    records = _annotate(image, tracks, classifier, isinstance(detector, YoloDetector))
                     if count:
                         log.write(',\n')
                     json.dump(dict(frame=count, time_s=round(float(count / fps), 6), tracks=records),
@@ -169,6 +161,8 @@ def process_video(source, output_dir, detector, classifier=None, *, high=0.30, l
                 out.mux(video.encode())
             summary = dict(frames=count, fps=float(fps), width=width, height=height,
                            track_count=tracker.total_confirmed, epoch=detector.epoch,
+                           model=getattr(detector, 'name', type(detector).__name__),
+                           device=str(getattr(detector, 'device', 'cpu')),
                            high=high, low=low, min_hits=min_hits, max_gap=max_gap,
                            elapsed_s=round(time.perf_counter() - start, 2))
             log.write('],"summary":')
@@ -183,6 +177,7 @@ def main():
     parser.add_argument('source', type=Path)
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--checkpoint', type=Path)
+    parser.add_argument('--detector', choices=('yolo', 'centernet'))
     parser.add_argument('--high', type=float, default=0.30)
     parser.add_argument('--low', type=float, default=0.15)
     parser.add_argument('--max-gap', type=int, default=8)
@@ -200,10 +195,10 @@ def main():
             print(f"\r{done}/{total or '?'} khung hình · {ids} ID", end='', flush=True)
 
     try:
-        summary = process_video(args.source, output, load_detector(args.checkpoint), classifier,
+        summary = process_video(args.source, output, load_detector(args.checkpoint, args.detector), classifier,
                                 high=args.high, low=args.low, max_gap=args.max_gap,
                                 min_hits=args.min_hits, progress=report)
-    except (ValueError, OSError, av.FFmpegError) as exc:
+    except (DetectorError, ValueError, OSError, av.FFmpegError) as exc:
         parser.error(str(exc))
     print(f"\n{summary['frames']} khung hình · {summary['track_count']} ID · {output}")
 

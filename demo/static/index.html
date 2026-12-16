@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/"><span class="brand-icon">△</span> SignLab<span class="brand-tag">GTSRB</span></a>
-    <nav class="modes"><a aria-current="page" href="/">Phân loại ảnh</a><a href="/video">Theo dõi video</a></nav>
+    <nav class="modes"><a aria-current="page" href="/">Phân loại ảnh</a><a href="/detect">Phát hiện ảnh</a><a href="/video">Theo dõi video</a></nav>
     <span id="connection" class="status" role="status"><i></i> Đang kết nối mô hình</span>
   </header>
   <main>
@@ -29,7 +29,7 @@
           <img id="preview" alt="Ảnh biển báo được chọn" hidden>
         </button>
         <div id="file-meta" class="file-meta">Một biển báo trong mỗi ảnh</div>
-        <p class="input-note"><span>ⓘ</span> Dùng ảnh có biển báo chiếm phần lớn khung hình. Với ảnh toàn cảnh, hãy cắt vùng biển báo trước khi tải lên.</p>
+        <p class="input-note"><span>ⓘ</span> Dùng ảnh có biển báo chiếm phần lớn khung hình. Với ảnh toàn cảnh, chọn chế độ Phát hiện ảnh.</p>
         <button id="predict" class="primary-button" type="button" disabled><span>Phân loại ảnh</span><span aria-hidden="true">↗</span></button>
         <p id="error" class="error" role="alert" hidden></p>
         <div id="sample-section" class="sample-section" hidden><span>Thử nhanh với ảnh mẫu</span><div id="samples" class="samples"></div></div>

@@ -1,4 +1,4 @@
-"""Online, two-pass association of CenterNet detections. One tracker per video."""
+"""Online, two-pass association of traffic sign detections. One tracker per video."""
 from collections import Counter
 from dataclasses import dataclass, field
 

@@ -10,8 +10,8 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/"><span class="brand-icon">△</span> SignLab<span class="brand-tag">GTSDB</span></a>
-    <nav class="modes"><a href="/">Phân loại ảnh</a><a aria-current="page" href="/video">Theo dõi video</a></nav>
-    <span class="status">CenterNet · CPU</span>
+    <nav class="modes"><a href="/">Phân loại ảnh</a><a href="/detect">Phát hiện ảnh</a><a aria-current="page" href="/video">Theo dõi video</a></nav>
+    <span class="status" id="detector-status" role="status">Đang nạp detector…</span>
   </header>
   <main>
     <section class="intro">
@@ -42,7 +42,7 @@
         <div class="panel-heading"><h2>Phát hiện và theo dõi</h2></div>
         <div id="settings">
           <label class="check"><input type="checkbox" id="classify" checked> Đọc tên biển bằng CNN 43 lớp</label>
-          <p class="input-note">Bỏ chọn để chỉ hiển thị nhóm biển. ID được xác nhận sau hai lần phát hiện liên tiếp.</p>
+          <p class="input-note">Bỏ chọn để chỉ xem vị trí, điểm phát hiện và ID. ID được xác nhận sau hai lần phát hiện liên tiếp.</p>
           <button id="run" class="primary-button" disabled><span>Bắt đầu theo dõi</span><span>↗</span></button>
           <p class="result-note">Tối đa 3.600 khung hình, tương đương 2 phút ở 30 FPS. Video kết quả không kèm âm thanh.</p>
         </div>
@@ -58,7 +58,7 @@
         <p id="error" class="error" role="alert" hidden></p>
       </article>
     </section>
-    <footer><span>SignLab / Đồ án Deep Learning</span><span>CenterNet · ResNet-18 · FPN</span></footer>
+    <footer><span>SignLab / Đồ án Deep Learning</span><span>GTSDB · Theo dõi theo từng khung hình</span></footer>
   </main>
 </body>
 </html>

@@ -93,7 +93,7 @@ $('run').onclick = async () => {
         $('note').textContent = data.track_count
           ? 'ID có thể thay đổi khi biển bị che lâu. Phần trăm trên khung là điểm phát hiện biển.'
           : 'Không có biển nào đủ số lần phát hiện để xác nhận ID.';
-        $('meta').textContent = data.width + ' × ' + data.height + ' · ' + data.fps.toFixed(2) + ' FPS · Epoch ' + data.epoch;
+        $('meta').textContent = data.width + ' × ' + data.height + ' · ' + data.fps.toFixed(2) + ' FPS · ' + data.model;
         $('downloads').hidden = false;
         $('player').src = $('mp4').href = job + '/tracked.mp4';
         $('json').href = job + '/tracks.json';
@@ -115,3 +115,10 @@ $('run').onclick = async () => {
     $('cancel').hidden = true;
   }
 };
+
+request('/api/detector').then(data => {
+  $('detector-status').textContent = data.model + ' · ' + data.device.toUpperCase();
+}).catch(err => {
+  $('detector-status').textContent = 'Detector chưa sẵn sàng';
+  error(err.message);
+});

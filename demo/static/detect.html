@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignLab · Phát hiện biển báo</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+  <script src="/static/detect.js" defer></script>
+</head>
+<body class="scene">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-icon">△</span> SignLab<span class="brand-tag">GTSDB</span></a>
+    <nav class="modes"><a href="/">Phân loại ảnh</a><a aria-current="page" href="/detect">Phát hiện ảnh</a><a href="/video">Theo dõi video</a></nav>
+    <span id="connection" class="status" role="status"><i></i> Đang nạp detector…</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">PHÁT HIỆN ĐỐI TƯỢNG</p>
+        <h1>Tìm biển báo trong ảnh</h1>
+        <p class="subtitle">Tải lên ảnh đường phố để xem vị trí từng biển, điểm phát hiện và tên biển dự đoán.</p>
+      </div>
+    </section>
+    <section class="workspace video-workspace">
+      <article class="panel">
+        <div class="panel-heading">
+          <h2><span class="step">01</span> Ảnh toàn cảnh</h2>
+          <button id="reset" class="text-button" hidden>Chọn lại</button>
+        </div>
+        <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+        <button id="dropzone" class="dropzone" aria-label="Chọn ảnh đường phố">
+          <span id="upload-prompt"><span class="upload-icon">↥</span><strong>Chọn hoặc kéo ảnh vào đây</strong>
+          <small>JPG, PNG, WebP, BMP · Tối đa 10 MB</small></span>
+          <img id="preview" alt="Ảnh đường phố đã chọn" hidden>
+          <canvas id="marked" aria-label="Ảnh có khung đánh số từng biển báo" hidden></canvas>
+        </button>
+        <div class="file-meta" id="file-meta">Dùng ảnh gốc, không cần cắt biển trước.</div>
+        <div class="sample-section" id="sample-section" hidden>
+          <span>Thử nhanh với ảnh mẫu GTSDB</span><div class="samples" id="samples"></div>
+        </div>
+      </article>
+      <article class="panel result-panel" aria-live="polite" aria-busy="false">
+        <div class="panel-heading">
+          <h2><span class="step">02</span> Phát hiện</h2><span class="timing" id="timing"></span>
+        </div>
+        <label class="check"><input type="checkbox" id="classify" checked> Đọc tên biển bằng CNN 43 lớp</label>
+        <label class="threshold" for="conf">Ngưỡng phát hiện <output id="percent">30%</output></label>
+        <input id="conf" type="range" min="5" max="95" step="5" value="30">
+        <button id="predict" class="primary-button" disabled><span>Phát hiện biển báo</span><span>↗</span></button>
+        <p id="error" class="error" role="alert" hidden></p>
+        <p id="empty" class="input-note">Giảm ngưỡng để tìm thêm biển nhỏ. Số lần báo nhầm cũng có thể tăng.</p>
+        <p id="loading" class="input-note" hidden>Đang tìm biển báo…</p>
+        <div id="results" hidden>
+          <h3 id="count"></h3>
+          <ol id="signs"></ol>
+          <p class="result-note" id="explanation"></p>
+          <button class="text-button" id="save-image">Tải ảnh đã đánh dấu ↓</button>
+        </div>
+      </article>
+    </section>
+    <footer><span>SignLab / Đồ án Deep Learning</span><span>GTSDB · Phát hiện biển báo</span></footer>
+  </main>
+</body>
+</html>

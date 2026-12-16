@@ -1,5 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
+const sceneMode = document.body.classList.contains('scene');
+const hint = $('file-meta').textContent;
 let selectedFile = null;
 let previewUrl = null;
 let ready = false;
@@ -13,6 +15,10 @@ function showError(message) {
 }
 function updateButton() { $('predict').disabled = !ready || !selectedFile || pending; }
 function clearResult() {
+  if (sceneMode) {
+    $('marked').hidden = true;
+    $('preview').hidden = !selectedFile;
+  }
   $('results').hidden = true;
   $('loading').hidden = true;
   $('empty').hidden = false;
@@ -32,7 +38,7 @@ function selectFile(file) {
   $('preview').hidden = true;
   $('upload-prompt').hidden = false;
   $('reset').hidden = true;
-  $('file-meta').textContent = 'Một biển báo trong mỗi ảnh';
+  $('file-meta').textContent = hint;
   updateButton();
   if (!file) return;
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/bmp'].includes(file.type)) {
@@ -51,21 +57,7 @@ function selectFile(file) {
 }
 $('dropzone').addEventListener('click', () => { $('file').value = ''; $('file').click(); });
 $('file').addEventListener('change', event => selectFile(event.target.files[0]));
-$('reset').addEventListener('click', () => {
-  version++;
-  controller?.abort();
-  pending = false;
-  selectedFile = null;
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = null;
-  $('file').value = '';
-  $('preview').removeAttribute('src');
-  $('preview').hidden = true;
-  $('upload-prompt').hidden = false;
-  $('reset').hidden = true;
-  $('file-meta').textContent = 'Một biển báo trong mỗi ảnh';
-  showError(''); clearResult(); updateButton();
-});
+$('reset').addEventListener('click', () => selectFile(null));
 for (const eventName of ['dragover', 'dragleave', 'drop']) {
   $('dropzone').addEventListener(eventName, event => {
     event.preventDefault();
@@ -96,6 +88,7 @@ function renderResult(data) {
 }
 $('predict').addEventListener('click', async () => {
   if (!selectedFile || pending || !ready) return;
+  clearResult();
   const requestVersion = version;
   const requestController = new AbortController();
   controller = requestController;
@@ -105,10 +98,17 @@ $('predict').addEventListener('click', async () => {
   $('empty').hidden = true; $('results').hidden = true; $('loading').hidden = false;
   document.querySelector('.result-panel').setAttribute('aria-busy', 'true');
   try {
-    const response = await fetch('/api/predict', { method: 'POST', body: form, signal: requestController.signal });
+    const endpoint = sceneMode
+      ? '/api/detect?classify=' + $('classify').checked + '&conf=' + Number($('conf').value) / 100
+      : '/api/predict';
+    const response = await fetch(endpoint, { method: 'POST', body: form, signal: requestController.signal });
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Không thể phân loại ảnh.');
-    if (requestVersion === version) renderResult(data);
+    if (sceneMode) await $('preview').decode();
+    if (requestVersion === version) {
+      if (sceneMode) renderDetections(data);
+      else renderResult(data);
+    }
   } catch (error) {
     if (requestVersion === version) {
       clearResult();
@@ -126,21 +126,22 @@ $('predict').addEventListener('click', async () => {
 });
 async function initialize() {
   try {
-    const response = await fetch('/api/health');
-    if (!response.ok) throw new Error();
+    const response = await fetch(sceneMode ? '/api/detector' : '/api/health');
     const data = await response.json();
-    ready = data.status === 'ready';
+    if (!response.ok) throw new Error(data.detail || 'Không nạp được mô hình.');
+    ready = sceneMode || data.status === 'ready';
     $('connection').className = ready ? 'status ready' : 'status offline';
     $('connection').replaceChildren();
-    $('connection').append(document.createElement('i'), document.createTextNode(ready ? 'Mô hình sẵn sàng · CPU' : 'Mô hình chưa sẵn sàng'));
+    const info = sceneMode ? data.model + ' · ' + data.device.toUpperCase() : 'Mô hình sẵn sàng · CPU';
+    $('connection').append(document.createElement('i'), document.createTextNode(ready ? info : 'Mô hình chưa sẵn sàng'));
     updateButton();
-  } catch {
-    $('connection').textContent = 'Không kết nối được backend';
+  } catch (error) {
+    $('connection').textContent = 'Mô hình chưa sẵn sàng';
     $('connection').className = 'status offline';
-    showError('Chưa kết nối được mô hình. Kiểm tra server rồi tải lại trang.');
+    showError(error.message || 'Kiểm tra server rồi tải lại trang.');
   }
   try {
-    const response = await fetch('/api/samples');
+    const response = await fetch(sceneMode ? '/api/samples?scene=true' : '/api/samples');
     if (!response.ok) return;
     const samples = await response.json();
     for (const sample of samples) {

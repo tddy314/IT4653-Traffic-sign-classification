@@ -33,6 +33,8 @@ CATEGORY_VI_NAMES: List[str] = [
 
 
 class Detector:
+    name = 'CenterNet'
+
     def __init__(self, checkpoint_path: str | Path | None = None):
         source = Path(
             checkpoint_path or os.environ.get('GTSDB_CHECKPOINT', str(DEFAULT_DETECTOR_CHECKPOINT))

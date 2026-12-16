@@ -36,7 +36,7 @@ class TrafficSignDetector:
             else device,
         }
 
-    def detect(self, frame):
+    def detect(self, frame, *, conf_threshold=None):
         if (
             not isinstance(frame, np.ndarray)
             or frame.dtype != np.uint8
@@ -44,7 +44,12 @@ class TrafficSignDetector:
             or frame.shape[2] != 3
         ):
             raise ValueError("Frame phải có dạng H×W×3, BGR uint8")
-        result = self.model.predict(frame, **self.args)[0]
+        args = self.args.copy()
+        if conf_threshold is not None:
+            if not 0 <= conf_threshold <= 1:
+                raise ValueError("Conf không hợp lệ")
+            args["conf"] = conf_threshold
+        result = self.model.predict(frame, **args)[0]
         self.speed = result.speed
         return [
             {"bbox": box[:4], "confidence": box[4], "class_id": 0}

@@ -9,7 +9,8 @@ import av
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 
-from demo.video import FORMATS, InvalidVideo, load_detector, process_video
+from demo.detection import DetectorError, load_detector
+from demo.video import FORMATS, InvalidVideo, process_video
 
 router = APIRouter(prefix='/api/videos')
 MAX_UPLOAD = 200 * 1024 * 1024
@@ -25,9 +26,17 @@ class VideoJobs:
         self.root = Path(root)
         self.classifier = classifier
         self.detector = None
+        self.detector_lock = threading.Lock()
         self.busy = threading.Lock()
         self.cancellations = {}
         self.jobs = {}
+
+    def get_detector(self):
+        # Image requests and video jobs share a single lazy model instance.
+        with self.detector_lock:
+            if self.detector is None:
+                self.detector = load_detector()
+            return self.detector
 
     def submit(self, file, background, classify):
         suffix = Path(file.filename or '').suffix.lower()
@@ -67,9 +76,7 @@ class VideoJobs:
             self.jobs[job_id] = dict(status='running', frames=frames, total=total, track_count=ids)
 
         try:
-            if self.detector is None:
-                self.detector = load_detector()
-            summary = process_video(source, self.root / job_id, self.detector,
+            summary = process_video(source, self.root / job_id, self.get_detector(),
                                     self.classifier if classify else None,
                                     progress=progress, max_frames=MAX_FRAMES)
             self.jobs[job_id] = dict(status='done', **summary)
@@ -77,8 +84,9 @@ class VideoJobs:
             self.jobs[job_id] = dict(status='cancelled')
         except InvalidVideo as exc:
             self.jobs[job_id] = dict(status='error', detail=str(exc))
-        except FileNotFoundError:
-            self.jobs[job_id] = dict(status='error', detail='Thiếu checkpoint. Kiểm tra GTSDB_CHECKPOINT.')
+        except DetectorError as exc:
+            logging.exception('Detector unavailable')
+            self.jobs[job_id] = dict(status='error', detail=str(exc))
         except av.FFmpegError:
             logging.exception('Video codec error')
             self.jobs[job_id] = dict(status='error', detail='Không giải mã hoặc xuất được video.')
