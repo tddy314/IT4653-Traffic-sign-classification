@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data_gtsdb/
+Traffic-Sign-Recognition-master/
+downloads/
+dataset/
+reports/
+runs/
+dist/
+*.pt
+.cache/
+backups/

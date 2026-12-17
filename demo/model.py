@@ -10,6 +10,9 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image, ImageOps, UnidentifiedImageError
+# Ultralytics replaces Image.open on import and tries to install HEIF support
+# on decode failures. Keep Pillow's own decoder for untrusted uploads.
+from PIL.Image import open as open_image
 from torch import nn
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +64,7 @@ def decode_image(content):
     if len(content) > MAX_BYTES:
         raise InvalidImage('Ảnh vượt quá giới hạn 10 MB.')
     try:
-        with Image.open(io.BytesIO(content)) as source:
+        with open_image(io.BytesIO(content)) as source:
             if source.format not in {'JPEG', 'PNG', 'WEBP', 'BMP', 'PPM'}:
                 raise InvalidImage('Định dạng chưa hỗ trợ. Hãy dùng JPG, PNG, WebP hoặc BMP.')
             if source.width * source.height > MAX_PIXELS:
